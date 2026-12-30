@@ -14,5 +14,5 @@ Data before cleaning or unit conversion.
 - `RawData_ERA5Land.csv` also has `longitude`, `latitude` (cell centre), wind components and potential evaporation.
 - Retrieval point: 12.6494732° N, 102.2123655° E.
 - The station logging interval changed on 2 March 2026 (about 10 min) and 11 August 2026 (nominal 5 s).
-- `RawData_IOT.csv` ends with delimiter-only lines; skip blank rows.
+- `RawData_IOT.csv` contains blank or delimiter-only lines; skip blank rows.
 - These files have not been quality controlled. For analysis, use [`../ProcessedData/`](../ProcessedData/).
