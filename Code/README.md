@@ -4,9 +4,9 @@ Scripts that retrieve, convert and plot the data. They were exported from Google
 
 | Script | Purpose | Input | Output |
 |---|---|---|---|
-| `ERA5Land.py` | Retrieve ERA5-Land from Google Earth Engine, convert units, compute RH and VPD, summarise by day, plot | Earth Engine; station hourly CSV for the VPD table | `RawData_ERA5Land.csv`, `.meta.json`, `ERA5Land_Hourly.csv`, `ERA5Land_Daily.csv`, `Table_VPD.csv` |
+| `ERA5Land.py` | Retrieve ERA5-Land from Google Earth Engine, convert units, compute RH and VPD, summarise by day, plot | Earth Engine: station hourly CSV for the VPD table | `RawData_ERA5Land.csv`, `.meta.json`, `ERA5Land_Hourly.csv`, `ERA5Land_Daily.csv`, `Table_VPD.csv` |
 | `ERA5.py` | Same pipeline for ERA5 (no wind or potential evaporation) | As above | `RawData_ERA5.csv`, `.meta.json`, `ERA5_Hourly.csv`, `ERA5_Daily.csv`, `Table_VPD.csv` |
-| `IOT.py` | Station VPD table, statistics and plots | Three station CSVs from Google Drive | Screen output only |
+| `IOT.py` | Clean and aggregate station data: VPD table, statistics and plots | `RawData_IOT.csv` from Google Drive | `DataIOT_Hourly.csv`, `DataIOT_Daily.csv`, screen output |
 | `NDVI.py` | Sentinel-2 NDVI, RGB images, heatmaps, pixel checks | Earth Engine | `ndvi_output.csv`, `ndvi_pixels_combined.csv`, `band_check_*.csv`, PNG images |
 
 `.meta.json` and `Table_VPD.csv` are not stored in this repository. `.meta.json` is written only when data are downloaded.
@@ -24,7 +24,7 @@ Scripts that retrieve, convert and plot the data. They were exported from Google
 
 | Script | Edit |
 |---|---|
-| `ERA5Land.py`, `ERA5.py` | `PROJECT`; date range and file paths if needed |
+| `ERA5Land.py`, `ERA5.py` | `PROJECT`: date range and file paths if needed |
 | `IOT.py` | `DRIVE_DIR` |
 | `NDVI.py` | `PROJECT_ID`, `RGB_DIR`, `HEATMAP_DIR`, `PIXEL_DIR` |
 
