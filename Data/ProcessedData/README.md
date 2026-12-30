@@ -5,7 +5,7 @@ Hourly and daily data in local time (UTC+7), 13 December 2025 to 28 October 2026
 | File | Source | Rows | Time column | Time format |
 |---|---|---|---|---|
 | `DataIOT_Hourly.csv` | Station | 7,663 | `datetime` | `m/d/Y H:M` |
-| `DataIOT_Daily.csv` | Station | 320 | `date` | `m/d/Y` |
+| `DataIOT_Daily.csv` | Station | 319 | `date` | `m/d/Y` |
 | `ERA5Land_Hourly.csv` | ERA5-Land | 7,680 | `timestamp` | `YYYY-MM-DD HH:MM:SS` |
 | `ERA5Land_Daily.csv` | ERA5-Land | 320 | `date` | `YYYY-MM-DD` |
 | `ERA5_Hourly.csv` | ERA5 | 7,680 | `timestamp` | `YYYY-MM-DD HH:MM:SS` |
