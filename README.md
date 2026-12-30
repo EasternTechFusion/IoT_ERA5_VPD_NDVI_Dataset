@@ -49,8 +49,8 @@ CSV and PNG files are stored with **Git LFS** (see `.gitattributes`). Install Gi
 | File | Content | Resolution | Rows | Period (local time) |
 |---|---|---|---|---|
 | `RawData_IOT.csv` | Station records as logged | 20 min, 10 min, 5 s | 620,927 (non-blank) | 13 Dec 2025 17:50 – 28 Oct 2026 23:59 |
-| `DataIOT_Hourly.csv` | Cleaned, aggregated station data | Hourly | 7,663 | 13 Dec 2025 17:00 – 28 Oct 2026 23:00 |
-| `DataIOT_Daily.csv` | Cleaned, aggregated station data | Daily | 320 | 13 Dec 2025 – 28 Oct 2026 |
+| `DataIOT_Hourly.csv` | Cleaned, aggregated station data | Hourly | 7,572 | 13 Dec 2025 17:00 – 28 Oct 2026 23:00 |
+| `DataIOT_Daily.csv` | Cleaned, aggregated station data | Daily | 319 | 13 Dec 2025 – 28 Oct 2026 |
 | `RawData_ERA5Land.csv` | ERA5-Land as retrieved | Hourly | 7,680 | 12 Dec 2025 17:00 – 28 Oct 2026 16:00 (UTC) |
 | `ERA5Land_Hourly.csv` | Converted ERA5-Land, with RH and VPD | Hourly | 7,680 | 13 Dec 2025 00:00 – 28 Oct 2026 23:00 |
 | `ERA5Land_Daily.csv` | Daily ERA5-Land summaries | Daily | 320 | 13 Dec 2025 – 28 Oct 2026 |
@@ -60,7 +60,7 @@ CSV and PNG files are stored with **Git LFS** (see `.gitattributes`). Install Gi
 | `NDVI_Daily_Value.csv` | Mean NDVI and cloud % per acquisition | 2–10 days (mostly 5) | 76 | 13 Dec 2025 – 26 Oct 2026 |
 | `RGB_NDVI/`, `Heatmap_NDVI/` | PNG images, one per acquisition | per acquisition | 76 each | 13 Dec 2025 – 26 Oct 2026 |
 
-The station files end with delimiter-only lines (hourly: 120, daily: 5, raw: 38,386). Skip blank rows when reading them.
+`RawData_IOT.csv` contains 38,386 blank or delimiter-only lines. Skip blank rows when reading it.
 
 ## Variable dictionary
 
@@ -71,16 +71,17 @@ VPD = `e_s(T) − e_a`, with `e_a = e_s(T_d)` for the reanalyses (dew point) and
 
 | Variable | Unit | Description |
 |---|---|---|
-| `datetime` / `date` | local time | Start of the hour / calendar day (format `m/d/Y H:M` and `m/d/Y`) |
-| `Temp(C)` | °C | Mean air temperature of records with a valid temperature |
+| `datetime` / `date` | local time | Start of the hour / calendar day (format `YYYY-MM-DD HH:MM:SS` and `YYYY-MM-DD`) |
+| `Temp(C)` | °C | Mean air temperature (hourly: of the cleaned records; daily: of the hourly values) |
 | `Humid(%RH)` | % | Mean relative humidity (maximum about 82 %) |
-| `Rain(mm)` | mm | Sum of rain readings in the period. **Not valid** on 21, 27 and 28 Dec 2025 or from 11 Aug 2026 |
+| `Rain(mm)` | mm | Sum of rain in the period. Missing from 11 Aug 2026 15:00 onwards |
 | `WindSpeed(m/s)` | m s⁻¹ | Mean wind speed (zero for the first 88.5 h) |
 | `VPD(kpa)` | kPa | Mean of instantaneous device-reported VPD in the period |
 | `Lux(klux)` | klux | Mean illuminance (maximum about 105 klux) |
-| `n_obs` | count | Number of valid records in the period (use it to filter) |
 
-Hourly values are means of the records in each hour (rain is summed). Daily values are means over all records of the local day, so each hour is weighted by its number of records.
+Hourly values are means of the cleaned records in each hour (rain is summed); only hours in which the station sent data are listed. Daily values are means of the hourly values of the local day (daily rain is the sum of the hourly values).
+
+Cleaning (`IOT.py`): raw readings outside 10–45 °C, 0–100 % RH, 0–50 mm rain per reading, 0–30 m s⁻¹ wind, 0–6 kPa VPD or 0–120 klux are set to missing; rain is set to missing from 11 Aug 2026 15:00; temperature and humidity are set to missing where either differs from its centred 2 h rolling median (at least 5 values) by more than 5 °C or 15 % RH; VPD is missing where temperature or humidity is missing. Records with duplicate timestamps are dropped and no values are imputed.
 
 ### ERA5-Land: `ERA5Land_Hourly.csv`
 
@@ -136,23 +137,23 @@ The scripts were exported from Google Colab notebooks.
 | Script | Does | Writes |
 |---|---|---|
 | `ERA5Land.py`, `ERA5.py` | Retrieve hourly data for one point from Google Earth Engine (`ECMWF/ERA5_LAND/HOURLY`, 11,132 m; `ECMWF/ERA5/HOURLY`, 27,830 m; `getRegion`, no interpolation), convert units, compute RH and VPD, daily summaries, plots, and the VPD comparison table (section 16) | `Data/RawData/RawData_*.csv`, `Data/ProcessedData/*_Hourly.csv`, `*_Daily.csv`, `Table_VPD.csv` (not stored here) |
-| `IOT.py` | Read the three station files from Google Drive (`DRIVE_DIR`), hide values outside the plausible ranges in `LIMITS` (plots and tables only), print mean station VPD, plot monthly, hourly and raw series | nothing |
+| `IOT.py` | Read `RawData_IOT.csv` from Google Drive (`DRIVE_DIR`), remove outliers, aggregate to hourly and daily values, print the station VPD table and variable statistics, plot | `DataIOT_Hourly.csv`, `DataIOT_Daily.csv` in `DRIVE_DIR` |
 | `NDVI.py` | Sentinel-2 (`COPERNICUS/S2_SR_HARMONIZED`) NDVI = (B8 − B4) / (B8 + B4) of the orchard: mean per scene, per-pixel values, RGB images and heatmaps, check against recomputed NDVI | `ndvi_output.csv` (same columns as `NDVI_Daily_Value.csv`), `ndvi_pixels_combined.csv`, `band_check_*.csv`, PNGs in Google Drive |
 
 Retrieval point: **12.6494732° N, 102.2123655° E** (a vertex of the orchard polygon `aoi`), 13 Dec 2025 00:00 to 28 Oct 2026 23:00 local time (`Asia/Bangkok`).
 
-The comparison table pairs station and reanalysis VPD at the same hour label, uses station hours with at least 3 valid records, defines day as 06:00–17:00 hour labels, and uses days with at least 18 paired hours. The VPD table in `IOT.py` is station-only (no `n_obs` filter, no pairing), so it differs slightly.
+The comparison table pairs station and reanalysis VPD at the same hour label, defines day as 06:00–17:00 hour labels, and uses days with at least 18 paired hours. The VPD table in `IOT.py` is station-only (no pairing).
 
-**Running:** Python 3 with `pandas`, `numpy`, `matplotlib`; plus `earthengine-api` and `seaborn` (ERA5 scripts) or `earthengine-api`, `requests`, `pillow` (`NDVI.py`). Use your own Earth Engine account and Cloud project (`PROJECT` / `PROJECT_ID`). The ERA5 scripts read and write paths starting with `Data/`, so run them from the folder containing this repository's `Data/`, or edit the path constants. `IOT.py` and `NDVI.py` use Google Drive paths (`DRIVE_DIR`, `RGB_DIR`, `HEATMAP_DIR`, `PIXEL_DIR`); change them to run elsewhere.
+**Running:** Python 3 with `pandas`, `numpy`, `matplotlib`; plus `earthengine-api` and `seaborn` (ERA5 scripts) or `earthengine-api`, `requests`, `pillow` (`NDVI.py`). Use your own Earth Engine account and Cloud project (`PROJECT` / `PROJECT_ID`). The ERA5 scripts read and write paths starting with `Data/`, so run them from the folder containing this repository's `Data/`, or edit the path constants. `IOT.py` and `NDVI.py` use Google Drive paths (`DRIVE_DIR`, `RGB_DIR`, `HEATMAP_DIR`, `PIXEL_DIR`); change them to run elsewhere. Copy the station files written by `IOT.py` to `Data/ProcessedData/` before running the ERA5 scripts.
 
 ## Data quality and known issues
 
-- Station logging changed from about 20 min to about 10 min (from 2 Mar 2026) and to a nominal 5 s (from 11 Aug 2026). Filter with `n_obs`.
-- Station hourly file: 104 hours have no valid temperature; 13 hours have `n_obs = 0` but a non-missing VPD (16 Dec 2025 23:00 – 17 Dec 2025 09:00 and 10 Sep 2026 07:00–08:00), which should be excluded; 5 hours have a mean temperature below 10 °C.
-- Station rain is not valid on 21, 27 and 28 Dec 2025 or from 11 Aug 2026; use ERA5-Land precipitation then.
+- Station logging changed from about 20 min to about 10 min (from 2 Mar 2026) and to a nominal 5 s (from 11 Aug 2026), so hourly and daily values rest on very different numbers of records.
+- Station hourly file: air temperature and VPD are missing in 15 hours and relative humidity in 2.
+- Station rain is missing from 11 Aug 2026 15:00 (78 days in the daily file); use ERA5-Land precipitation then.
 - Station RH (about 82 % maximum) and illuminance (about 105 klux maximum) appear limited by the sensors, which would bias station VPD at humid times.
 - 13 Dec 2025 is a partial station day (first record 17:50). On 28 Oct 2026 the daily precipitation and potential evaporation are sums of 23 hourly values, because the files end at the 23:00 label. The daily files have no completeness flag.
-- Date formats differ between files (`m/d/Y` for the station, `YYYY-MM-DD` for ERA5-Land and ERA5, `d/m/Y` with time for NDVI); parse each file with its own format.
+- Date formats differ between files (`YYYY-MM-DD` for the station, ERA5-Land and ERA5; `d/m/Y` with time for NDVI).
 - The last NDVI acquisition (26 Oct 2026) is 2 days before the end of the VPD record.
 - One site and under one year of data: seasonal and inter-annual behavior cannot be assessed.
 
@@ -163,8 +164,8 @@ Full details, quality-control steps and the technical validation (mean VPD of th
 ```python
 import pandas as pd
 
-iot = pd.read_csv("ProcessedData/DataIOT_Hourly.csv", encoding="utf-8-sig").dropna(how="all")
-iot["datetime"] = pd.to_datetime(iot["datetime"], format="%m/%d/%Y %H:%M")
+iot = pd.read_csv("ProcessedData/DataIOT_Hourly.csv", encoding="utf-8-sig")
+iot["datetime"] = pd.to_datetime(iot["datetime"], format="%Y-%m-%d %H:%M:%S")
 
 era5l = pd.read_csv("ProcessedData/ERA5Land_Hourly.csv", encoding="utf-8-sig")
 era5l["timestamp"] = pd.to_datetime(era5l["timestamp"])
