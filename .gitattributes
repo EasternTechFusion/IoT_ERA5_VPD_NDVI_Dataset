@@ -4,4 +4,4 @@
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.jpeg filter=lfs diff=lfs merge=lfs -text
-Data/RawData/RawData_ERA5Land1.csv filter=lfs diff=lfs merge=lfs -text
+
