@@ -632,8 +632,6 @@ def load_vpd(path, time_col, vpd_col, name):
     out = pd.DataFrame(
         {"time": pd.to_datetime(df[time_col], format="mixed"), name: df[vpd_col]}
     )
-    if name == "Station":
-        out = out[df["n_obs"].to_numpy() >= MIN_OBS_PER_HOUR]
     return out.dropna().drop_duplicates("time")
 
 
